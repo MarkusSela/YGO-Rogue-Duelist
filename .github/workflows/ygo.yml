@@ -1,0 +1,165 @@
+name: YGO IPA
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/ygo.yml']
+permissions:
+  contents: write
+jobs:
+  ipa:
+    runs-on: macos-latest
+    steps:
+      - name: Build IPA
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          U=$(curl -sIL -o /dev/null -w '%{url_effective}' https://github.com/Thronior/ygo-rogue-duelist/releases/latest)
+          V=${U##*/v}
+          mkdir -p Payload/YGO.app/web
+          curl -fsSL -o web.zip https://github.com/Thronior/ygo-rogue-duelist/releases/download/v$V/web-$V.zip
+          unzip -q web.zip -d Payload/YGO.app/web
+          cat > main.m <<'EOF_M'
+          #import <UIKit/UIKit.h>
+          #import <WebKit/WebKit.h>
+
+          @interface VC : UIViewController <WKURLSchemeHandler, WKUIDelegate, WKNavigationDelegate, WKDownloadDelegate>
+          @end
+          @implementation VC
+          - (void)viewDidLoad {
+            [super viewDidLoad];
+            self.view.backgroundColor = UIColor.blackColor;
+            WKWebViewConfiguration *c = [WKWebViewConfiguration new];
+            [c setURLSchemeHandler:self forURLScheme:@"ygo"];
+            c.allowsInlineMediaPlayback = YES;
+            c.mediaTypesRequiringUserActionForPlayback = WKAudiovisualMediaTypeNone;
+            // File già nell'app: chiude il popup "Download game data?"
+            NSString *js = @"new MutationObserver(()=>document.querySelector('#web-offline-offer [data-later]')?.click()).observe(document,{childList:true,subtree:true})";
+            [c.userContentController addUserScript:[[WKUserScript alloc] initWithSource:js injectionTime:WKUserScriptInjectionTimeAtDocumentStart forMainFrameOnly:YES]];
+            WKWebView *w = [[WKWebView alloc] initWithFrame:CGRectZero configuration:c];
+            w.UIDelegate = self; w.navigationDelegate = self;
+            w.opaque = NO; w.backgroundColor = UIColor.blackColor;
+            w.translatesAutoresizingMaskIntoConstraints = NO;
+            [self.view addSubview:w];
+            UILayoutGuide *g = self.view.safeAreaLayoutGuide;
+            [NSLayoutConstraint activateConstraints:@[
+              [w.topAnchor constraintEqualToAnchor:g.topAnchor], [w.bottomAnchor constraintEqualToAnchor:g.bottomAnchor],
+              [w.leadingAnchor constraintEqualToAnchor:g.leadingAnchor], [w.trailingAnchor constraintEqualToAnchor:g.trailingAnchor]]];
+            [w loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:@"ygo://app/index.html"]]];
+          }
+
+          // Serve i file dal bundle, con Range per audio/video
+          - (void)webView:(WKWebView *)w startURLSchemeTask:(id<WKURLSchemeTask>)t {
+            NSString *path = t.request.URL.path.length > 1 ? t.request.URL.path : @"/index.html";
+            NSString *root = [NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"web"];
+            NSData *d = [NSData dataWithContentsOfFile:[root stringByAppendingPathComponent:path] options:NSDataReadingMappedIfSafe error:nil];
+            NSDictionary *types = @{@"html":@"text/html", @"js":@"text/javascript", @"mjs":@"text/javascript", @"css":@"text/css", @"json":@"application/json", @"wasm":@"application/wasm", @"png":@"image/png", @"jpg":@"image/jpeg", @"webp":@"image/webp", @"gif":@"image/gif", @"svg":@"image/svg+xml", @"mp4":@"video/mp4", @"m4a":@"audio/mp4", @"mp3":@"audio/mpeg", @"ogg":@"audio/ogg", @"woff2":@"font/woff2", @"ttf":@"font/ttf"};
+            NSInteger status = d ? 200 : 404;
+            NSMutableDictionary *h = [@{@"Content-Type": types[path.pathExtension.lowercaseString] ?: @"application/octet-stream", @"Accept-Ranges": @"bytes"} mutableCopy];
+            NSString *range = [t.request valueForHTTPHeaderField:@"Range"];
+            if (d.length && [range hasPrefix:@"bytes="]) {
+              NSArray<NSString *> *p = [[range substringFromIndex:6] componentsSeparatedByString:@"-"];
+              NSUInteger a = p[0].integerValue, b = p.count > 1 && p[1].length ? MIN((NSUInteger)p[1].integerValue, d.length - 1) : d.length - 1;
+              if (a <= b) {
+                h[@"Content-Range"] = [NSString stringWithFormat:@"bytes %lu-%lu/%lu", (unsigned long)a, (unsigned long)b, (unsigned long)d.length];
+                d = [d subdataWithRange:NSMakeRange(a, b - a + 1)];
+                status = 206;
+              }
+            }
+            d = d ?: NSData.data;
+            h[@"Content-Length"] = @(d.length).stringValue;
+            [t didReceiveResponse:[[NSHTTPURLResponse alloc] initWithURL:t.request.URL statusCode:status HTTPVersion:@"HTTP/1.1" headerFields:h]];
+            [t didReceiveData:d];
+            [t didFinish];
+          }
+          - (void)webView:(WKWebView *)w stopURLSchemeTask:(id<WKURLSchemeTask>)t {}
+          // iOS uccide la webview per memoria: ricarica invece di schermo bianco
+          - (void)webViewWebContentProcessDidTerminate:(WKWebView *)w { [w reload]; }
+
+          // alert/confirm/prompt: senza questi confirm() torna sempre false
+          - (void)ask:(NSString *)m field:(NSString *)def cancel:(BOOL)cancel done:(void (^)(BOOL, NSString *))done {
+            UIAlertController *a = [UIAlertController alertControllerWithTitle:nil message:m preferredStyle:UIAlertControllerStyleAlert];
+            if (def) [a addTextFieldWithConfigurationHandler:^(UITextField *f) { f.text = def; }];
+            if (cancel) [a addAction:[UIAlertAction actionWithTitle:@"Annulla" style:UIAlertActionStyleCancel handler:^(UIAlertAction *x) { done(NO, nil); }]];
+            __weak UIAlertController *wa = a;
+            [a addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) { done(YES, wa.textFields.firstObject.text); }]];
+            [self presentViewController:a animated:YES completion:nil];
+          }
+          - (void)webView:(WKWebView *)w runJavaScriptAlertPanelWithMessage:(NSString *)m initiatedByFrame:(WKFrameInfo *)f completionHandler:(void (^)(void))h {
+            [self ask:m field:nil cancel:NO done:^(BOOL ok, NSString *s) { h(); }];
+          }
+          - (void)webView:(WKWebView *)w runJavaScriptConfirmPanelWithMessage:(NSString *)m initiatedByFrame:(WKFrameInfo *)f completionHandler:(void (^)(BOOL))h {
+            [self ask:m field:nil cancel:YES done:^(BOOL ok, NSString *s) { h(ok); }];
+          }
+          - (void)webView:(WKWebView *)w runJavaScriptTextInputPanelWithPrompt:(NSString *)m defaultText:(NSString *)d initiatedByFrame:(WKFrameInfo *)f completionHandler:(void (^)(NSString *))h {
+            [self ask:m field:d ?: @"" cancel:YES done:^(BOOL ok, NSString *s) { h(ok ? s : nil); }];
+          }
+
+          // "Export save backup" finisce nell'app File
+          - (void)webView:(WKWebView *)w decidePolicyForNavigationAction:(WKNavigationAction *)a decisionHandler:(void (^)(WKNavigationActionPolicy))h {
+            if (a.shouldPerformDownload) h(WKNavigationActionPolicyDownload);
+            else if ([a.request.URL.scheme hasPrefix:@"http"] && (!a.targetFrame || a.targetFrame.isMainFrame)) {
+              [UIApplication.sharedApplication openURL:a.request.URL options:@{} completionHandler:nil];
+              h(WKNavigationActionPolicyCancel);
+            } else h(WKNavigationActionPolicyAllow);
+          }
+          - (void)webView:(WKWebView *)w navigationAction:(WKNavigationAction *)a didBecomeDownload:(WKDownload *)d { d.delegate = self; }
+          - (void)download:(WKDownload *)d decideDestinationUsingResponse:(NSURLResponse *)r suggestedFilename:(NSString *)n completionHandler:(void (^)(NSURL *))h {
+            NSURL *u = [[NSFileManager.defaultManager URLsForDirectory:NSDocumentDirectory inDomains:NSUserDomainMask].firstObject URLByAppendingPathComponent:n];
+            [NSFileManager.defaultManager removeItemAtURL:u error:nil];
+            h(u);
+          }
+          - (void)downloadDidFinish:(WKDownload *)d {
+            [self ask:@"Backup salvato in File › iPhone › YGO Rogue" field:nil cancel:NO done:^(BOOL ok, NSString *s) {}];
+          }
+          @end
+
+          @interface Scene : UIResponder <UIWindowSceneDelegate>
+          @property (strong, nonatomic) UIWindow *window;
+          @end
+          @implementation Scene
+          - (void)scene:(UIScene *)s willConnectToSession:(UISceneSession *)ss options:(UISceneConnectionOptions *)o {
+            self.window = [[UIWindow alloc] initWithWindowScene:(UIWindowScene *)s];
+            self.window.rootViewController = [VC new];
+            [self.window makeKeyAndVisible];
+          }
+          @end
+          @interface App : UIResponder <UIApplicationDelegate>
+          @end
+          @implementation App
+          @end
+          int main(int argc, char *argv[]) {
+            @autoreleasepool { return UIApplicationMain(argc, argv, nil, @"App"); }
+          }
+          EOF_M
+          xcrun -sdk iphoneos clang -arch arm64 -miphoneos-version-min=15.0 -fobjc-arc main.m -framework UIKit -framework WebKit -framework Foundation -framework CoreGraphics -o Payload/YGO.app/YGO
+          cp Payload/YGO.app/web/icon-180.png 'Payload/YGO.app/AppIcon60x60@3x.png'
+          cat > Payload/YGO.app/Info.plist <<EOF_P
+          <?xml version="1.0" encoding="UTF-8"?>
+          <plist version="1.0"><dict>
+          <key>CFBundleIdentifier</key><string>io.github.markussela.ygorogue</string>
+          <key>CFBundleExecutable</key><string>YGO</string>
+          <key>CFBundleName</key><string>YGO Rogue</string>
+          <key>CFBundleDisplayName</key><string>YGO Rogue</string>
+          <key>CFBundlePackageType</key><string>APPL</string>
+          <key>CFBundleShortVersionString</key><string>$V</string>
+          <key>CFBundleVersion</key><string>$GITHUB_RUN_NUMBER</string>
+          <key>CFBundleSupportedPlatforms</key><array><string>iPhoneOS</string></array>
+          <key>MinimumOSVersion</key><string>15.0</string>
+          <key>LSRequiresIPhoneOS</key><true/>
+          <key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
+          <key>UILaunchScreen</key><dict/>
+          <key>UIFileSharingEnabled</key><true/>
+          <key>LSSupportsOpeningDocumentsInPlace</key><true/>
+          <key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
+          <key>CFBundleIcons</key><dict><key>CFBundlePrimaryIcon</key><dict><key>CFBundleIconFiles</key><array><string>AppIcon60x60</string></array></dict></dict>
+          <key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/>
+          <key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict>
+          <key>UISceneConfigurationName</key><string>d</string><key>UISceneDelegateClassName</key><string>Scene</string>
+          </dict></array></dict></dict>
+          </dict></plist>
+          EOF_P
+          plutil -lint Payload/YGO.app/Info.plist
+          zip -qry YGO-Rogue-$V.ipa Payload
+          gh release create "v$V-$GITHUB_RUN_NUMBER" YGO-Rogue-$V.ipa --title "YGO Rogue $V" --notes "IPA per SideStore"
