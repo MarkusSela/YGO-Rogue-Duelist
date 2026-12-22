@@ -1,7 +1,7 @@
 <p align="center"><img src="https://raw.githubusercontent.com/Thronior/ygo-rogue-duelist/v0.2.66/assets/rogue-duelist-logo.png" width="360" alt="Yu-Gi-Oh! Rogue Duelist"></p>
 <h1 align="center">YGO Rogue for iOS</h1>
 <p align="center">The free fan-made roguelike deckbuilder, packaged as a fully local iPhone app.<br>Unofficial · non-commercial · iOS 15+</p>
-<p align="center"><a href="https://markussela.github.io/YGO-Rogue-Duelist/sidestore/"><img src="media/add-to-sidestore.png" width="230" alt="Add to SideStore"></a></p>
+<p align="center"><a href="https://markussela.github.io/YGO-Rogue-Duelist/sidestore/?app=sidestore"><img src="https://img.shields.io/badge/Add_to-SideStore-102936?style=for-the-badge" alt="Add to SideStore"></a> <a href="https://markussela.github.io/YGO-Rogue-Duelist/sidestore/?app=altstore"><img src="https://img.shields.io/badge/Add_to-AltStore-102936?style=for-the-badge" alt="Add to AltStore"></a></p>
 <p align="center"><img src="https://img.itch.zone/aW1nLzMzMTM4MTA2LnBuZw==/original/mX9DM8.png" width="32%"> <img src="https://img.itch.zone/aW1nLzMzMTM4MjA2LmdpZg==/original/T3F4lv.gif" width="32%"> <img src="https://img.itch.zone/aW1nLzMzMTM4Mjk3LnBuZw==/original/wGe3sV.png" width="32%"></p>
 
 ## Why this app
@@ -11,7 +11,7 @@
 
 ## Install
 1. Set up [SideStore](https://sidestore.io).
-2. Tap **Add to SideStore** above, or download the IPA from [Releases](https://github.com/MarkusSela/YGO-Rogue-Duelist/releases/latest).
+2. Tap **Add to SideStore** or **Add to AltStore** above, or download the IPA from [Releases](https://github.com/MarkusSela/YGO-Rogue-Duelist/releases/latest).
 3. First launch: **Start sooner**, then **I have a code** if you already have a cloud save.
 
 Source URL: `https://raw.githubusercontent.com/MarkusSela/YGO-Rogue-Duelist/main/source.json`
