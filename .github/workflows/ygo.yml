@@ -163,3 +163,14 @@ jobs:
           plutil -lint Payload/YGO.app/Info.plist
           zip -qry YGO-Rogue-$V.ipa Payload
           gh release create "v$V-$GITHUB_RUN_NUMBER" YGO-Rogue-$V.ipa --title "YGO Rogue $V" --notes "IPA per SideStore"
+          export V
+          gh api repos/$GH_REPO/contents/source.json > cur.json
+          python3 - <<'EOF_S'
+          import json,base64,os,datetime
+          c=json.load(open('cur.json'));s=json.loads(base64.b64decode(c['content']))
+          V,B,R=os.environ['V'],os.environ['GITHUB_RUN_NUMBER'],os.environ['GH_REPO'];f=f'YGO-Rogue-{V}.ipa'
+          now=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+          s['apps'][0]['versions'].insert(0,dict(version=V,buildVersion=B,date=now,size=os.path.getsize(f),downloadURL=f'https://github.com/{R}/releases/download/v{V}-{B}/{f}',minOSVersion='15.0'))
+          json.dump(dict(message=f'source: {V} ({B})',sha=c['sha'],content=base64.b64encode(json.dumps(s,indent=2).encode()).decode()),open('put.json','w'))
+          EOF_S
+          gh api repos/$GH_REPO/contents/source.json -X PUT --input put.json >/dev/null

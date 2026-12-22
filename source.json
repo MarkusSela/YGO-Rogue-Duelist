@@ -1,0 +1,32 @@
+{
+  "name": "YGO Rogue iOS",
+  "identifier": "io.github.markussela.ygorogue.source",
+  "subtitle": "Yu-Gi-Oh! Rogue Duelist for iPhone",
+  "description": "Unofficial iOS build of the free fan game Yu-Gi-Oh! Rogue Duelist by Thronior. All files inside the app, saves stay on device.",
+  "iconURL": "https://raw.githubusercontent.com/Thronior/ygo-rogue-duelist/v0.2.66/assets/zgo%20rogue%20iconArtboard%201.png",
+  "website": "https://github.com/MarkusSela/YGO-Rogue-Duelist",
+  "tintColor": "#102936",
+  "apps": [
+    {
+      "name": "YGO Rogue",
+      "bundleIdentifier": "io.github.markussela.ygorogue",
+      "developerName": "MarkusSela (iOS port) \u00b7 Thronior (game)",
+      "subtitle": "Roguelike deckbuilder, fully local",
+      "localizedDescription": "Unofficial iOS build of the free fan game Yu-Gi-Oh! Rogue Duelist by Thronior. All files inside the app, saves stay on device.",
+      "iconURL": "https://raw.githubusercontent.com/Thronior/ygo-rogue-duelist/v0.2.66/assets/zgo%20rogue%20iconArtboard%201.png",
+      "tintColor": "#102936",
+      "category": "games",
+      "appPermissions": {},
+      "versions": [
+        {
+          "version": "0.2.66",
+          "buildVersion": "1",
+          "date": "2026-12-22T12:27:00Z",
+          "size": 258377525,
+          "downloadURL": "https://github.com/MarkusSela/YGO-Rogue-Duelist/releases/download/v0.2.66-1/YGO-Rogue-0.2.66.ipa",
+          "minOSVersion": "15.0"
+        }
+      ]
+    }
+  ]
+}
