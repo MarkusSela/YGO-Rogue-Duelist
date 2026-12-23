@@ -1,17 +1,17 @@
 // Diagnostics written to ygo-log.txt. Save codes are masked, typed text is never read.
 (()=>{
-const t0=performance.now(),trail=[];
+const t0=performance.now(),trail=[],seen=new Set();
 const hide=s=>s.replace(/\bSB[-A-Z0-9]{8,}|\b[A-Z0-9]{4}(-[A-Z0-9]{4}){2,}\b|\b[a-f0-9]{32,}\b/gi,'[codice]');
 const str=x=>{try{return x&&x.stack?x.message+' '+x.stack:typeof x==='object'?JSON.stringify(x):String(x)}catch(e){return '?'}};
 const log=(k,m)=>webkit.messageHandlers.log.postMessage(hide('+'+((performance.now()-t0)/1000).toFixed(1)+'s '+k+' '+m).slice(0,4000));
 const ctx=()=>' | tocchi: '+(trail.join(' > ')||'-')+' | finestra: '+([...document.querySelectorAll('dialog[open]')].map(d=>d.id||d.className||'?').join(',')||'-')+' | img '+document.images.length;
 for(const k of ['error','warn']){const o=console[k];console[k]=(...a)=>{log(k,a.map(str).join(' ')+ctx());o.apply(console,a)}}
-addEventListener('error',e=>{const t=e.target;if(t&&t!==window)log('file',t.tagName+' non caricato '+(t.currentSrc||t.src||t.href)+ctx());else log('js',e.message+' '+e.filename+':'+e.lineno+ctx())},true);
+addEventListener('error',e=>{const t=e.target;if(t&&t!==window){const u=t.currentSrc||t.src||t.href;if(seen.has(u))return;seen.add(u);log('file',t.tagName+' non caricato '+u+ctx())}else log('js',e.message+' '+e.filename+':'+e.lineno+ctx())},true);
 addEventListener('unhandledrejection',e=>log('promise',str(e.reason)+ctx()));
 addEventListener('click',e=>{const b=e.target.closest?.('button,[role=button],a,summary,[data-action]');if(!b)return;const n=(b.getAttribute('aria-label')||b.id||b.textContent||b.className||'?').trim().replace(/\s+/g,' ').slice(0,30);trail.push(n);if(trail.length>6)trail.shift();log('tocco',n)},true);
-new MutationObserver(ms=>{for(const m of ms)if(m.target.tagName==='DIALOG')log(m.target.open?'apre':'chiude',m.target.id||m.target.className||'?')}).observe(document,{subtree:true,attributes:true,attributeFilter:['open']});
+new MutationObserver(ms=>{for(const m of ms)if(m.target.tagName==='DIALOG'){const d=m.target,name=d.id||d.className||'?';log(d.open?'apre':'chiude',name);if(d.open){const s=performance.now(),poll=()=>{const left=[...d.querySelectorAll('img')].filter(i=>!i.complete).length,w=(performance.now()-s)/1000;if(left&&w<30)return setTimeout(poll,500);if(w>1.5)log('attesa',name+' immagini dopo '+w.toFixed(1)+'s, mancanti '+left)};setTimeout(poll,100)}}}).observe(document,{subtree:true,attributes:true,attributeFilter:['open']});
 let last=performance.now();
-setInterval(()=>{const n=performance.now();if(n-last>2000&&!document.hidden)log('blocco',((n-last)/1000).toFixed(1)+'s'+ctx());last=n},500);
+setInterval(()=>{const n=performance.now();if(n-last>1000&&!document.hidden)log('blocco',((n-last)/1000).toFixed(1)+'s'+ctx());last=n},500);
 addEventListener('visibilitychange',()=>{last=performance.now();log('app',document.hidden?'in background':'in primo piano')});
 for(const k of ['online','offline'])addEventListener(k,()=>log('rete',k));
 addEventListener('resize',()=>log('schermo',innerWidth+'x'+innerHeight));

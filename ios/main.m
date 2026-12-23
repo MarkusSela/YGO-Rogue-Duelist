@@ -62,6 +62,9 @@ static void Log(NSString *s) {
 - (void)webView:(WKWebView *)w startURLSchemeTask:(id<WKURLSchemeTask>)t {
   NSString *path = t.request.URL.path.length > 1 ? t.request.URL.path : @"/index.html";
   NSString *root = [NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"web"];
+  // carte con tutti gli attributi chiedono un'icona inesistente: usa l'ultimo
+  if ([path containsString:@"/attribute-"] && [path containsString:@" / "])
+    path = [@"/assets/icons/pixel/attribute-" stringByAppendingString:[path componentsSeparatedByString:@" / "].lastObject];
   NSData *d = [NSData dataWithContentsOfFile:[root stringByAppendingPathComponent:path] options:NSDataReadingMappedIfSafe error:nil];
   if (!d) Log([@"404 " stringByAppendingString:path]);
   NSDictionary *types = @{@"html":@"text/html", @"js":@"text/javascript", @"mjs":@"text/javascript", @"css":@"text/css", @"json":@"application/json", @"wasm":@"application/wasm", @"png":@"image/png", @"jpg":@"image/jpeg", @"webp":@"image/webp", @"gif":@"image/gif", @"svg":@"image/svg+xml", @"mp4":@"video/mp4", @"m4a":@"audio/mp4", @"mp3":@"audio/mpeg", @"ogg":@"audio/ogg", @"woff2":@"font/woff2", @"ttf":@"font/ttf"};
