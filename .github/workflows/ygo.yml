@@ -1,8 +1,6 @@
 name: YGO IPA
 on:
   workflow_dispatch:
-  push:
-    paths: ['.github/workflows/ygo.yml', 'ios/**']
 permissions:
   contents: write
 jobs:
