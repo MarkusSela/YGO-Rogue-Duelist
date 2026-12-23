@@ -9,6 +9,7 @@
 - Every game file is inside the app: no downloads at launch
 - Saves and profile live in app storage, not in Safari
 - Save backups export to the Files app
+- Your save and save code stay in the game's local database inside the app's private storage: they survive restarts and updates, and are erased only if you delete the app
 
 ## Install
 1. Set up [SideStore](https://sidestore.io).
@@ -41,7 +42,7 @@ Fork → Actions → **YGO IPA** → Run workflow. It downloads the latest offic
 - **AI help:** Claude by Anthropic
 
 ## Logs
-Files → On My iPhone → YGO Rogue → `ygo-log.txt`. Attach it to bug reports.
+Files → On My iPhone → YGO Rogue → `ygo-log.txt`. Tap with three fingers to share it. Attach it to bug reports.
 
 ## Support
 ☕ Donations on [Ko-fi](https://ko-fi.com/marukoshi) support the iOS port work only. They are not payments for the game or its content.

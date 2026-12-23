@@ -1,11 +1,16 @@
 #import <UIKit/UIKit.h>
 #import <WebKit/WebKit.h>
+#import <sys/utsname.h>
 
-// Log in File > Su iPhone > YGO Rogue > ygo-log.txt (si azzera oltre 500 KB)
+// Log in File > Su iPhone > YGO Rogue > ygo-log.txt (oltre 2 MB il vecchio va in ygo-log.old.txt)
 static void Log(NSString *s) {
   NSString *p = [NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject stringByAppendingPathComponent:@"ygo-log.txt"];
   NSFileManager *fm = NSFileManager.defaultManager;
-  if ([[fm attributesOfItemAtPath:p error:nil] fileSize] > 500000) [fm removeItemAtPath:p error:nil];
+  if ([[fm attributesOfItemAtPath:p error:nil] fileSize] > 2000000) {
+    NSString *old = [p.stringByDeletingPathExtension stringByAppendingString:@".old.txt"];
+    [fm removeItemAtPath:old error:nil];
+    [fm moveItemAtPath:p toPath:old error:nil];
+  }
   if (![fm fileExistsAtPath:p]) [fm createFileAtPath:p contents:nil attributes:nil];
   NSFileHandle *h = [NSFileHandle fileHandleForWritingAtPath:p];
   [h seekToEndOfFile];
@@ -13,7 +18,7 @@ static void Log(NSString *s) {
   [h closeFile];
 }
 
-@interface VC : UIViewController <WKURLSchemeHandler, WKUIDelegate, WKNavigationDelegate, WKDownloadDelegate, WKScriptMessageHandler>
+@interface VC : UIViewController <WKURLSchemeHandler, WKUIDelegate, WKNavigationDelegate, WKDownloadDelegate, WKScriptMessageHandler, UIGestureRecognizerDelegate>
 @end
 @implementation VC
 - (void)viewDidLoad {
@@ -26,15 +31,21 @@ static void Log(NSString *s) {
   // File già nell'app: chiude il popup "Download game data?"
   NSString *js = @"new MutationObserver(()=>document.querySelector('#web-offline-offer [data-later]')?.click()).observe(document,{childList:true,subtree:true})";
   [c.userContentController addUserScript:[[WKUserScript alloc] initWithSource:js injectionTime:WKUserScriptInjectionTimeAtDocumentStart forMainFrameOnly:YES]];
-  NSString *logJs = @"(()=>{const S=x=>{try{return x&&x.stack?x.message+' '+x.stack:typeof x==='object'?JSON.stringify(x):String(x)}catch(e){return '?'}};"
-    "const L=(k,a)=>webkit.messageHandlers.log.postMessage((k+' '+a.map(S).join(' ')).slice(0,600));"
-    "for(const k of ['error','warn']){const o=console[k];console[k]=(...a)=>{L(k,a);o.apply(console,a)}}"
-    "addEventListener('error',e=>L('js',[e.message||'file non caricato '+(e.target.src||e.target.href),e.filename||'',e.lineno||'']),true);"
-    "addEventListener('unhandledrejection',e=>L('promise',[e.reason]))})()";
+  NSString *logJs = [NSString stringWithContentsOfFile:[NSBundle.mainBundle pathForResource:@"diag" ofType:@"js"] encoding:NSUTF8StringEncoding error:nil] ?: @"";
   [c.userContentController addScriptMessageHandler:self name:@"log"];
   [c.userContentController addUserScript:[[WKUserScript alloc] initWithSource:logJs injectionTime:WKUserScriptInjectionTimeAtDocumentStart forMainFrameOnly:YES]];
   NSDictionary *info = NSBundle.mainBundle.infoDictionary;
-  Log([NSString stringWithFormat:@"--- avvio %@ (%@), iOS %@", info[@"CFBundleShortVersionString"], info[@"CFBundleVersion"], UIDevice.currentDevice.systemVersion]);
+  struct utsname u; uname(&u);
+  NSDictionary *disk = [NSFileManager.defaultManager attributesOfFileSystemForPath:NSHomeDirectory() error:nil];
+  NSProcessInfo *pi = NSProcessInfo.processInfo;
+  Log([NSString stringWithFormat:@"--- avvio %@ (%@), iOS %@, %s, liberi %lld MB, risparmio %d, temperatura %ld", info[@"CFBundleShortVersionString"], info[@"CFBundleVersion"], UIDevice.currentDevice.systemVersion, u.machine, [disk[NSFileSystemFreeSize] longLongValue] / 1000000, pi.lowPowerModeEnabled, (long)pi.thermalState]);
+  [NSNotificationCenter.defaultCenter addObserverForName:NSProcessInfoThermalStateDidChangeNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *n) {
+    Log([NSString stringWithFormat:@"temperatura %ld (0 ok, 3 critica)", (long)NSProcessInfo.processInfo.thermalState]);
+  }];
+  // tocco con tre dita: condividi il log
+  UITapGestureRecognizer *three = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(shareLog)];
+  three.numberOfTouchesRequired = 3; three.cancelsTouchesInView = NO; three.delegate = self;
+  [self.view addGestureRecognizer:three];
   WKWebView *w = [[WKWebView alloc] initWithFrame:CGRectZero configuration:c];
   w.UIDelegate = self; w.navigationDelegate = self;
   w.opaque = NO; w.backgroundColor = UIColor.blackColor;
@@ -76,6 +87,14 @@ static void Log(NSString *s) {
 // iOS uccide la webview per memoria: ricarica invece di schermo bianco
 - (void)webViewWebContentProcessDidTerminate:(WKWebView *)w { Log(@"iOS ha chiuso la pagina (probabile memoria): ricarico"); [w reload]; }
 - (void)userContentController:(WKUserContentController *)u didReceiveScriptMessage:(WKScriptMessage *)m { Log([m.body description]); }
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)a shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)b { return YES; }
+- (void)shareLog {
+  if (self.presentedViewController) return;
+  NSURL *f = [[NSFileManager.defaultManager URLsForDirectory:NSDocumentDirectory inDomains:NSUserDomainMask].firstObject URLByAppendingPathComponent:@"ygo-log.txt"];
+  UIActivityViewController *a = [[UIActivityViewController alloc] initWithActivityItems:@[f] applicationActivities:nil];
+  a.popoverPresentationController.sourceView = self.view;
+  [self presentViewController:a animated:YES completion:nil];
+}
 - (void)didReceiveMemoryWarning { [super didReceiveMemoryWarning]; Log(@"avviso memoria iOS"); }
 
 // alert/confirm/prompt: senza questi confirm() torna sempre false

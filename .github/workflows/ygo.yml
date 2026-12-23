@@ -20,6 +20,7 @@ jobs:
           unzip -q web.zip -d Payload/YGO.app/web
           gh api repos/$GH_REPO/contents/ios/patch_web.py -H 'Accept: application/vnd.github.raw' > patch_web.py
           python3 patch_web.py Payload/YGO.app/web
+          gh api repos/$GH_REPO/contents/ios/diag.js -H 'Accept: application/vnd.github.raw' > Payload/YGO.app/diag.js
           gh api repos/$GH_REPO/contents/ios/main.m -H 'Accept: application/vnd.github.raw' > main.m
           xcrun -sdk iphoneos clang -arch arm64 -miphoneos-version-min=15.0 -fobjc-arc main.m -framework UIKit -framework WebKit -framework Foundation -framework CoreGraphics -o Payload/YGO.app/YGO
           cp Payload/YGO.app/web/icon-180.png 'Payload/YGO.app/AppIcon60x60@3x.png'

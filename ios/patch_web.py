@@ -14,3 +14,6 @@ patch("export const assetURL=path=>modAssetURL(path)||assetURLs.get(decodeURICom
       "export const assetURL=path=>(modAssetURL(path)||assetURLs.get(decodeURIComponent(path))||path).replace(/#(?=\\d+\\.)/g,'%23');")
 # log which duel-end step timed out
 patch("' ms and was skipped')", "' ms and was skipped: '+step)")
+
+# relic art is a local file: no in-memory blob copy (they failed to load after long sessions)
+patch("||path.startsWith('assets/relics/')){const url", "){const url")
