@@ -5,10 +5,11 @@
 <p align="center"><img src="https://img.itch.zone/aW1nLzMzMTM4MTA2LnBuZw==/original/mX9DM8.png" width="32%"> <img src="https://img.itch.zone/aW1nLzMzMTM4MjA2LmdpZg==/original/T3F4lv.gif" width="32%"> <img src="https://img.itch.zone/aW1nLzMzMTM4Mjk3LnBuZw==/original/wGe3sV.png" width="32%"></p>
 
 ## Why this app
-- Every game file is inside the app: no downloads at launch
-- Saves and profile live in app storage, not in Safari
+- All assets are baked in: no downloads or reloading at launch
+- Plays offline (online modes and cloud save still need a connection)
+- Your save and save code stay remembered in the app's private storage, across restarts and updates (deleting the app erases them)
+- Stays loaded when you switch apps (iOS can still reload it if memory runs low)
 - Save backups export to the Files app
-- Your save and save code stay in the game's local database inside the app's private storage: they survive restarts and updates, and are erased only if you delete the app
 
 ## Install
 1. Set up [SideStore](https://sidestore.io).
