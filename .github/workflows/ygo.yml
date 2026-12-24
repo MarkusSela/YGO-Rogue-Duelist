@@ -5,7 +5,7 @@ permissions:
   contents: write
 jobs:
   ipa:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     steps:
       - name: Build IPA
         env:
