@@ -10,6 +10,7 @@
 - Your save and save code stay remembered in the app's private storage, across restarts and updates (deleting the app erases them)
 - Stays loaded when you switch apps (iOS can still reload it if memory runs low)
 - Save backups export to the Files app
+- **Game updates inside the app:** when a new official version is out the app offers to download it, so you do not need a new IPA
 
 ## Install
 1. Set up [SideStore](https://sidestore.io).
@@ -42,7 +43,7 @@ Fork → Actions → **YGO IPA** → Run workflow. It downloads the latest offic
 - **AI help:** Claude by Anthropic
 
 ## Logs
-Files → On My iPhone → YGO Rogue → `ygo-log.txt`. Tap with three fingers to share it. Attach it to bug reports. It stays on your phone and records button taps, errors and timings, with save codes masked.
+Files → On My iPhone → YGO Rogue → `ygo-log.txt`. Tap with three fingers for the menu: check for game updates or share the log. Attach it to bug reports. It stays on your phone and records button taps, errors and timings, with save codes masked.
 
 ## Legal
 Yu-Gi-Oh! © Kazuki Takahashi and Konami. Cards, characters, art and music belong to their owners. Shared with Thronior's permission, with credit and no revenue. Not affiliated with or endorsed by Konami. The MIT license covers only the iOS wrapper and build files in this repository, not the game or its assets. Rights holders: open an issue and the content will be removed.
