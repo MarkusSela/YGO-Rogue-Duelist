@@ -1,7 +1,7 @@
 // Diagnostics written to ygo-log.txt. Save codes are masked, typed text is never read.
 (()=>{
 const t0=performance.now(),trail=[],seen=new Set();
-const hide=s=>s.replace(/\bSB[-A-Z0-9]{8,}|\b[A-Z0-9]{4}(-[A-Z0-9]{4}){2,}\b|\b[a-f0-9]{32,}\b/gi,'[codice]');
+const hide=s=>s.replace(/\bSB[-A-Z0-9]{8,}|\b[A-Z0-9]{4}(-[A-Z0-9]{4}){2,}\b|\b[a-f0-9]{32,}\b|\b[A-Z2-9]{5}-[A-Z2-9]{5}\b/gi,'[codice]');
 const str=x=>{try{return x&&x.stack?x.message+' '+x.stack:typeof x==='object'?JSON.stringify(x):String(x)}catch(e){return '?'}};
 const log=(k,m)=>webkit.messageHandlers.log.postMessage(hide('+'+((performance.now()-t0)/1000).toFixed(1)+'s '+k+' '+m).slice(0,4000));
 const ctx=()=>' | tocchi: '+(trail.join(' > ')||'-')+' | finestra: '+([...document.querySelectorAll('dialog[open]')].map(d=>d.id||d.className||'?').join(',')||'-')+' | img '+document.images.length;

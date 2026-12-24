@@ -2,7 +2,6 @@
 <h1 align="center">YGO Rogue for iOS</h1>
 <p align="center">The free fan-made roguelike deckbuilder, packaged as a fully local iPhone app.<br>Unofficial · free · iOS 15+</p>
 <p align="center"><a href="https://markussela.github.io/YGO-Rogue-Duelist/sidestore/"><img src="media/add-to-sidestore.png" width="230" alt="Add to AltStore or SideStore"></a><br><a href="https://markussela.github.io/YGO-Rogue-Duelist/sidestore/?app=sidestore">SideStore</a> · <a href="https://markussela.github.io/YGO-Rogue-Duelist/sidestore/?app=altstore">AltStore</a></p>
-<p align="center"><a href="https://ko-fi.com/marukoshi"><img src="https://img.shields.io/badge/Ko--fi-Support-FF5E5B?logo=ko-fi&logoColor=white" alt="Ko-fi"></a></p>
 <p align="center"><img src="https://img.itch.zone/aW1nLzMzMTM4MTA2LnBuZw==/original/mX9DM8.png" width="32%"> <img src="https://img.itch.zone/aW1nLzMzMTM4MjA2LmdpZg==/original/T3F4lv.gif" width="32%"> <img src="https://img.itch.zone/aW1nLzMzMTM4Mjk3LnBuZw==/original/wGe3sV.png" width="32%"></p>
 
 ## Why this app
@@ -42,10 +41,7 @@ Fork → Actions → **YGO IPA** → Run workflow. It downloads the latest offic
 - **AI help:** Claude by Anthropic
 
 ## Logs
-Files → On My iPhone → YGO Rogue → `ygo-log.txt`. Tap with three fingers to share it. Attach it to bug reports.
-
-## Support
-☕ Donations on [Ko-fi](https://ko-fi.com/marukoshi) support the iOS port work only. They are not payments for the game or its content.
+Files → On My iPhone → YGO Rogue → `ygo-log.txt`. Tap with three fingers to share it. Attach it to bug reports. It stays on your phone and records button taps, errors and timings, with save codes masked.
 
 ## Legal
-Yu-Gi-Oh! © Kazuki Takahashi and Konami. Cards, characters, art and music belong to their owners. Not affiliated with or endorsed by Konami or Thronior. The MIT license covers only the iOS wrapper and build files in this repository, not the game or its assets. Rights holders: open an issue and the content will be removed.
+Yu-Gi-Oh! © Kazuki Takahashi and Konami. Cards, characters, art and music belong to their owners. Shared with Thronior's permission, with credit and no revenue. Not affiliated with or endorsed by Konami. The MIT license covers only the iOS wrapper and build files in this repository, not the game or its assets. Rights holders: open an issue and the content will be removed.
