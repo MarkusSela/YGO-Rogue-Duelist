@@ -36,6 +36,13 @@ static void Log(NSString *s) {
 @implementation VC
 - (void)viewDidLoad {
   [super viewDidLoad];
+  NSUserDefaults *ud = NSUserDefaults.standardUserDefaults;
+  if ([ud objectForKey:@"tries"]) { // versione appena scaricata che non è mai partita
+    if ([ud integerForKey:@"tries"] >= 3) {
+      [ud setObject:[ud stringForKey:@"prev"] forKey:@"game"]; [ud removeObjectForKey:@"tries"];
+      Log(@"versione scaricata non parte: torno alla precedente");
+    } else [ud setInteger:[ud integerForKey:@"tries"] + 1 forKey:@"tries"];
+  }
   gRoot = Root();
   dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 8 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ [self checkUpdate:NO]; });
   self.view.backgroundColor = UIColor.blackColor;
@@ -67,10 +74,10 @@ static void Log(NSString *s) {
   w.opaque = NO; w.backgroundColor = UIColor.blackColor;
   w.translatesAutoresizingMaskIntoConstraints = NO;
   [self.view addSubview:w];
-  UILayoutGuide *g = self.view.safeAreaLayoutGuide;
+  w.scrollView.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
   [NSLayoutConstraint activateConstraints:@[
-    [w.topAnchor constraintEqualToAnchor:g.topAnchor], [w.bottomAnchor constraintEqualToAnchor:g.bottomAnchor],
-    [w.leadingAnchor constraintEqualToAnchor:g.leadingAnchor], [w.trailingAnchor constraintEqualToAnchor:g.trailingAnchor]]];
+    [w.topAnchor constraintEqualToAnchor:self.view.topAnchor], [w.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
+    [w.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor], [w.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor]]];
   [w loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:@"ygo://app/index.html"]]];
 }
 
@@ -105,7 +112,32 @@ static void Log(NSString *s) {
 - (void)webView:(WKWebView *)w stopURLSchemeTask:(id<WKURLSchemeTask>)t {}
 // iOS uccide la webview per memoria: ricarica invece di schermo bianco
 - (void)webViewWebContentProcessDidTerminate:(WKWebView *)w { Log(@"iOS ha chiuso la pagina (probabile memoria): ricarico"); [w reload]; }
-- (void)userContentController:(WKUserContentController *)u didReceiveScriptMessage:(WKScriptMessage *)m { Log([m.body description]); }
+- (void)userContentController:(WKUserContentController *)u didReceiveScriptMessage:(WKScriptMessage *)m {
+  NSString *body = [m.body description];
+  if ([body isEqualToString:@"pronto"]) { [NSUserDefaults.standardUserDefaults removeObjectForKey:@"tries"]; return; }
+  if ([body containsString:@" tocco "] && ![NSUserDefaults.standardUserDefaults boolForKey:@"novib"]) [[[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight] impactOccurred];
+  Log(body);
+}
+- (void)applyAudio {
+  [self.web evaluateJavaScript:[NSString stringWithFormat:@"navigator.audioSession&&(navigator.audioSession.type='%@')", [NSUserDefaults.standardUserDefaults boolForKey:@"mix"] ? @"ambient" : @"auto"] completionHandler:nil];
+}
+- (void)webView:(WKWebView *)w didFinishNavigation:(WKNavigation *)n { [self applyAudio]; }
+- (NSURL *)backupFile { return [[NSFileManager.defaultManager URLsForDirectory:NSDocumentDirectory inDomains:NSUserDomainMask].firstObject URLByAppendingPathComponent:@"save-backup.json"]; }
+- (void)backup:(void (^)(BOOL))done {
+  [self.web callAsyncJavaScript:@"return await __ygoDump()" arguments:nil inFrame:nil inContentWorld:WKContentWorld.pageWorld completionHandler:^(id r, NSError *e) {
+    BOOL ok = [r isKindOfClass:NSString.class] && [r writeToURL:self.backupFile atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    Log(ok ? @"backup salvataggio fatto" : [@"backup fallito " stringByAppendingString:e.description ?: @""]); done(ok);
+  }];
+}
+- (void)restore {
+  NSString *data = [NSString stringWithContentsOfURL:self.backupFile encoding:NSUTF8StringEncoding error:nil];
+  if (!data) { [self show:@"No backup found"]; return; }
+  [self ask:@"Replace the current save with the last automatic backup?" field:nil cancel:YES done:^(BOOL ok, NSString *x) {
+    if (ok) [self.web callAsyncJavaScript:@"return await __ygoRestore(data)" arguments:@{@"data": data} inFrame:nil inContentWorld:WKContentWorld.pageWorld completionHandler:^(id r, NSError *e) {
+      if (e) [self show:@"Restore failed"]; else [self.web reloadFromOrigin]; }];
+  }];
+}
+- (void)toggle:(NSString *)key { [NSUserDefaults.standardUserDefaults setBool:![NSUserDefaults.standardUserDefaults boolForKey:key] forKey:key]; [self applyAudio]; }
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)a shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)b { return YES; }
 - (void)show:(NSString *)m { [self ask:m field:nil cancel:NO done:^(BOOL ok, NSString *x) {}]; }
 - (void)menu {
@@ -114,6 +146,9 @@ static void Log(NSString *s) {
   [m addAction:[UIAlertAction actionWithTitle:@"Check for game update" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) { [self checkUpdate:YES]; }]];
   if (Downloaded()) [m addAction:[UIAlertAction actionWithTitle:@"Use the version inside the app" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *x) {
     [NSUserDefaults.standardUserDefaults removeObjectForKey:@"game"]; gRoot = Root(); [self.web reloadFromOrigin]; }]];
+  [m addAction:[UIAlertAction actionWithTitle:@"Restore save backup" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) { [self restore]; }]];
+  [m addAction:[UIAlertAction actionWithTitle:[NSUserDefaults.standardUserDefaults boolForKey:@"novib"] ? @"Vibration: off" : @"Vibration: on" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) { [self toggle:@"novib"]; }]];
+  [m addAction:[UIAlertAction actionWithTitle:[NSUserDefaults.standardUserDefaults boolForKey:@"mix"] ? @"Mix with my music: on" : @"Mix with my music: off" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) { [self toggle:@"mix"]; }]];
   [m addAction:[UIAlertAction actionWithTitle:@"Share log" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) { [self shareLog]; }]];
   [m addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
   m.popoverPresentationController.sourceView = self.view;
@@ -124,7 +159,10 @@ static void Log(NSString *s) {
   [[NSURLSession.sharedSession dataTaskWithURL:u completionHandler:^(NSData *d, NSURLResponse *r, NSError *e) {
     NSDictionary *j = d ? [NSJSONSerialization JSONObjectWithData:d options:0 error:nil] : nil;
     NSString *tag = [j isKindOfClass:NSDictionary.class] ? j[@"tag_name"] : nil;
-    NSString *v = [tag hasPrefix:@"v"] ? [tag substringFromIndex:1] : nil, *url = nil, *sha = nil;
+    NSString *v = [tag hasPrefix:@"v"] ? [tag substringFromIndex:1] : nil, *url = nil, *sha = nil, *delta = nil;
+    NSString *have = Downloaded() ?: Bundled();
+    if ([NSFileManager.defaultManager fileExistsAtPath:[NSString stringWithFormat:@"%@/base-%@.zip", Store(), have]])
+      for (NSDictionary *a in j[@"assets"]) if ([a[@"name"] isEqual:[NSString stringWithFormat:@"web-%@-to-%@.delta.gz", have, v]]) delta = a[@"browser_download_url"];
     if (v) for (NSDictionary *a in j[@"assets"]) if ([a[@"name"] isEqual:[NSString stringWithFormat:@"web-%@.zip", v]]) {
       url = a[@"browser_download_url"]; sha = [a[@"digest"] isKindOfClass:NSString.class] ? a[@"digest"] : nil; }
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -133,8 +171,9 @@ static void Log(NSString *s) {
       Log([NSString stringWithFormat:@"aggiornamento: in uso %@, ufficiale %@", cur, v ?: @"non raggiungibile"]);
       if (!newer && !manual) return;
       if (!url || !sha) { [self show:@"Could not check for updates. Try again later."]; return; }
-      NSString *m = newer ? [NSString stringWithFormat:@"Game %@ is available (you have %@). About 260 MB, saves are kept.", v, cur] : [NSString stringWithFormat:@"Up to date (%@). Download the game files again (about 260 MB)?", cur];
-      [self ask:m field:nil cancel:YES done:^(BOOL ok, NSString *x) { if (ok) [self install:v url:url sha:sha]; }];
+      NSString *m = newer ? [NSString stringWithFormat:@"Game %@ is available (you have %@). %@, your save is backed up first.", v, cur, delta ? @"Small update" : @"About 260 MB"] : [NSString stringWithFormat:@"Up to date (%@). Download the game files again (about 260 MB)?", cur];
+      [self ask:m field:nil cancel:YES done:^(BOOL ok, NSString *x) { if (ok) [self backup:^(BOOL saved) {
+        if (saved) [self install:v url:delta ?: url sha:sha]; else [self show:@"Could not back up your save, update stopped."]; }]; }];
     });
   }] resume];
 }
@@ -143,12 +182,20 @@ static void Log(NSString *s) {
   __block NSTimer *timer;
   UIApplication.sharedApplication.idleTimerDisabled = YES;
   NSURLSessionDownloadTask *t = [NSURLSession.sharedSession downloadTaskWithURL:[NSURL URLWithString:url] completionHandler:^(NSURL *file, NSURLResponse *r, NSError *e) {
-    NSString *err = file ? [self unpack:file.path version:v sha:sha] : e.localizedDescription;
+    NSString *zip = file.path, *err = file ? nil : e.localizedDescription;
+    if (file && [url hasSuffix:@".delta.gz"]) {
+      NSString *base = [NSString stringWithFormat:@"%@/base-%@.zip", Store(), Downloaded() ?: Bundled()];
+      zip = [NSTemporaryDirectory() stringByAppendingPathComponent:@"rebuilt.zip"];
+      if (apply_delta(file.path.fileSystemRepresentation, base.fileSystemRepresentation, zip.fileSystemRepresentation)) {
+        [NSFileManager.defaultManager removeItemAtPath:base error:nil]; err = @"Small update failed. Check again to download the full one."; }
+    }
+    if (!err) err = [self unpack:zip version:v sha:sha];
     dispatch_async(dispatch_get_main_queue(), ^{
       [timer invalidate]; UIApplication.sharedApplication.idleTimerDisabled = NO;
       Log([NSString stringWithFormat:@"aggiornamento %@: %@", v, err ?: @"installato"]);
       void (^next)(void) = ^{
         if (err) { if (e.code != NSURLErrorCancelled) [self show:err]; return; }
+        [NSUserDefaults.standardUserDefaults setObject:Downloaded() forKey:@"prev"]; [NSUserDefaults.standardUserDefaults setInteger:0 forKey:@"tries"];
         [NSUserDefaults.standardUserDefaults setObject:v forKey:@"game"]; gRoot = Root(); [self.web reloadFromOrigin];
       };
       if (a.presentingViewController) [a dismissViewControllerAnimated:YES completion:next]; else next();
@@ -168,7 +215,9 @@ static void Log(NSString *s) {
   unsigned char h[CC_SHA256_DIGEST_LENGTH]; CC_SHA256(d.bytes, (CC_LONG)d.length, h);
   NSMutableString *hex = [NSMutableString stringWithString:@"sha256:"];
   for (int i = 0; i < CC_SHA256_DIGEST_LENGTH; i++) [hex appendFormat:@"%02x", h[i]];
-  if (![hex isEqualToString:sha]) return @"Download damaged (checksum mismatch). Try again.";
+  if (![hex isEqualToString:sha]) {
+    for (NSString *f in [NSFileManager.defaultManager contentsOfDirectoryAtPath:Store() error:nil]) if ([f hasPrefix:@"base-"]) [NSFileManager.defaultManager removeItemAtPath:[Store() stringByAppendingPathComponent:f] error:nil];
+    return @"Download damaged (checksum mismatch). Try again."; }
   NSFileManager *fm = NSFileManager.defaultManager;
   NSString *tmp = [Store() stringByAppendingPathComponent:@"new"], *dst = [Store() stringByAppendingPathComponent:v];
   [fm removeItemAtPath:tmp error:nil];
@@ -184,7 +233,8 @@ static void Log(NSString *s) {
   }
   [fm removeItemAtPath:dst error:nil];
   if (![fm moveItemAtPath:tmp toPath:dst error:nil]) return @"Could not install the update.";
-  for (NSString *f in [fm contentsOfDirectoryAtPath:Store() error:nil]) if (![f isEqualToString:v]) [fm removeItemAtPath:[Store() stringByAppendingPathComponent:f] error:nil];
+  for (NSString *f in [fm contentsOfDirectoryAtPath:Store() error:nil]) if (![f isEqualToString:v] && ![f isEqualToString:Downloaded() ?: @""]) [fm removeItemAtPath:[Store() stringByAppendingPathComponent:f] error:nil];
+  [fm moveItemAtPath:zip toPath:[NSString stringWithFormat:@"%@/base-%@.zip", Store(), v] error:nil]; // base per il prossimo delta
   return nil;
 }
 - (void)shareLog {

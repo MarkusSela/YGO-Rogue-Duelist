@@ -49,3 +49,26 @@ static int unzip_to(const char *zip, const char *dest) {
 fail:
   munmap(m, len); return -1;
 }
+
+// Official delta format (tools/android_delta.py): rebuilds the new zip from the old one. 0 on success.
+static size_t be(const unsigned char *p, int n) { size_t v = 0; for (int i = 0; i < n; i++) v = v << 8 | p[i]; return v; }
+static int apply_delta(const char *delta, const char *base, const char *out) {
+  gzFile g = gzopen(delta, "rb"); FILE *b = fopen(base, "rb"), *o = fopen(out, "wb");
+  unsigned char h[88], op, r[12], *buf = malloc(1 << 20); int rc = -1;
+  if (!g || !b || !o || !buf || gzread(g, h, 88) != 88 || memcmp(h, "YGODLT01", 8)) goto end;
+  while (gzread(g, &op, 1) == 1) {
+    if (op == 2) { rc = 0; break; }
+    if (op > 1 || gzread(g, r, op ? 4 : 12) != (op ? 4 : 12)) break;
+    size_t len = op ? be(r, 4) : be(r + 8, 4);
+    if (!op && fseeko(b, be(r, 8), SEEK_SET)) break;
+    while (len) {
+      unsigned n = len > 1 << 20 ? 1 << 20 : len;
+      if (op ? gzread(g, buf, n) != (int)n : fread(buf, 1, n, b) != n) goto end;
+      if (fwrite(buf, 1, n, o) != n) goto end;
+      len -= n;
+    }
+  }
+end:
+  free(buf); if (g) gzclose(g); if (b) fclose(b); if (o && fclose(o)) rc = -1;
+  return rc;
+}

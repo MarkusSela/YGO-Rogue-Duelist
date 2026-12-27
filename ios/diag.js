@@ -20,6 +20,17 @@ setInterval(()=>log('stato','nodi '+document.getElementsByTagName('*').length+ct
 const f=window.fetch;window.fetch=async(...a)=>{const u=String(a[0]?.url||a[0]).split('?')[0].slice(0,150),s=performance.now();try{const r=await f(...a),d=performance.now()-s;if(!r.ok||d>2000)log('fetch',r.status+' '+(d|0)+'ms '+u);return r}catch(e){log('fetch','fallito '+u+' '+e.message+ctx());throw e}};
 const W=window.Worker;if(W)window.Worker=class extends W{constructor(...a){super(...a);const p=new Map(),name=String(a[0]).split('/').pop();const send=this.postMessage.bind(this);
 this.postMessage=(m,...r)=>{p.set(m?.id??'x',[performance.now(),String([m?.action,m?.type,m?.method,m?.path,m?.command,m?.op,m?.payload?.action].find(x=>typeof x==='string')||Object.keys(m||{}).join(','))]);send(m,...r)};
-this.addEventListener('message',e=>{const k=e.data?.id??'x',q=p.get(k);if(q){p.delete(k);const d=performance.now()-q[0];if(d>1500)log('lento',name+' '+q[1]+' '+(d|0)+'ms'+ctx())}});
+this.addEventListener('message',e=>{if(!window.__ready){window.__ready=1;webkit.messageHandlers.log.postMessage('pronto')}const k=e.data?.id??'x',q=p.get(k);if(q){p.delete(k);const d=performance.now()-q[0];if(d>1500)log('lento',name+' '+q[1]+' '+(d|0)+'ms'+ctx())}});
 this.addEventListener('error',e=>log('worker',name+' '+e.message))}};
+})();
+// Save backup: dump and restore the game's save database
+(()=>{
+const req=r=>new Promise((a,b)=>{r.onsuccess=()=>a(r.result);r.onerror=()=>b(r.error)});
+const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};
+const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const open=()=>req(indexedDB.open('ygo-rogue-saves'));
+window.__ygoDump=async()=>{const db=await open(),out={};for(const n of db.objectStoreNames){const s=db.transaction(n).objectStore(n),[k,v]=await Promise.all([req(s.getAllKeys()),req(s.getAll())]);out[n]=k.map((x,i)=>[x,v[i]])}db.close();
+return JSON.stringify(out,(k,v)=>v instanceof ArrayBuffer?{$ab:b64(new Uint8Array(v))}:v instanceof Uint8Array?{$u8:b64(v)}:v)};
+window.__ygoRestore=async json=>{const data=JSON.parse(json,(k,v)=>v&&v.$ab!==undefined?bytes(v.$ab).buffer:v&&v.$u8!==undefined?bytes(v.$u8):v),db=await open();
+for(const n of db.objectStoreNames){if(!data[n])continue;const t=db.transaction(n,'readwrite'),s=t.objectStore(n);s.clear();for(const[k,v]of data[n])s.keyPath===null?s.put(v,k):s.put(v);await new Promise((a,b)=>{t.oncomplete=a;t.onerror=t.onabort=()=>b(t.error)})}db.close();return true};
 })();
