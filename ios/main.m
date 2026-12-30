@@ -44,6 +44,7 @@ static void Log(NSString *s) {
     } else [ud setInteger:[ud integerForKey:@"tries"] + 1 forKey:@"tries"];
   }
   gRoot = Root();
+  UIApplication.sharedApplication.idleTimerDisabled = YES; // schermo acceso mentre giochi
   dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 8 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ [self checkUpdate:NO]; });
   self.view.backgroundColor = UIColor.blackColor;
   WKWebViewConfiguration *c = [WKWebViewConfiguration new];
@@ -191,7 +192,7 @@ static void Log(NSString *s) {
     }
     if (!err) err = [self unpack:zip version:v sha:sha];
     dispatch_async(dispatch_get_main_queue(), ^{
-      [timer invalidate]; UIApplication.sharedApplication.idleTimerDisabled = NO;
+      [timer invalidate];
       Log([NSString stringWithFormat:@"aggiornamento %@: %@", v, err ?: @"installato"]);
       void (^next)(void) = ^{
         if (err) { if (e.code != NSURLErrorCancelled) [self show:err]; return; }

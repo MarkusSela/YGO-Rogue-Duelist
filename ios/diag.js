@@ -34,3 +34,5 @@ return JSON.stringify(out,(k,v)=>v instanceof ArrayBuffer?{$ab:b64(new Uint8Arra
 window.__ygoRestore=async json=>{const data=JSON.parse(json,(k,v)=>v&&v.$ab!==undefined?bytes(v.$ab).buffer:v&&v.$u8!==undefined?bytes(v.$u8):v),db=await open();
 for(const n of db.objectStoreNames){if(!data[n])continue;const t=db.transaction(n,'readwrite'),s=t.objectStore(n);s.clear();for(const[k,v]of data[n])s.keyPath===null?s.put(v,k):s.put(v);await new Promise((a,b)=>{t.oncomplete=a;t.onerror=t.onabort=()=>b(t.error)})}db.close();return true};
 })();
+// In the app the close button does nothing, and "Download the app" opens the save backup panel
+addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');s.textContent=".close-game-button{display:none!important}.web-install-menu{font-size:0!important}.web-install-menu::after{content:'Save backups';font-size:13px}";document.head.appendChild(s)});

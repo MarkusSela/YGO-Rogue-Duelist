@@ -12,6 +12,7 @@
 - Save backups export to the Files app
 - **Game updates inside the app:** when a new official version is out the app offers to download it, so you do not need a new IPA. After the first one, updates are small (about 20 MB)
 - Your save is backed up automatically before each update, and a version that does not start is rolled back
+- Plays in airplane mode (online modes and cloud save excluded), and the screen stays on while you play
 - Full screen, tap vibration and an option to keep your own music playing (three-finger menu)
 
 ## Install
