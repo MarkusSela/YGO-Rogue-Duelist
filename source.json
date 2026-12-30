@@ -19,6 +19,14 @@
       "appPermissions": {},
       "versions": [
         {
+          "version": "0.2.73",
+          "buildVersion": "10",
+          "date": "2026-12-30T23:39:09Z",
+          "size": 274147194,
+          "downloadURL": "https://github.com/MarkusSela/YGO-Rogue-Duelist/releases/download/v0.2.73-10/YGO-Rogue-0.2.73.ipa",
+          "minOSVersion": "15.0"
+        },
+        {
           "version": "0.2.69",
           "buildVersion": "9",
           "date": "2026-12-27T10:51:47Z",
