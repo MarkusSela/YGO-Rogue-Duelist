@@ -90,6 +90,9 @@ static void Log(NSString *s) {
   // carte con tutti gli attributi chiedono un'icona inesistente: usa l'ultimo
   if ([path containsString:@"/attribute-"] && [path containsString:@" / "])
     path = [@"/assets/icons/pixel/attribute-" stringByAppendingString:[path componentsSeparatedByString:@" / "].lastObject];
+  // some thumbnails are missing from the official package: use the full card art
+  if ([path containsString:@"/cards-thumb/"] && ![NSFileManager.defaultManager fileExistsAtPath:[root stringByAppendingPathComponent:path]])
+    path = [path stringByReplacingOccurrencesOfString:@"/cards-thumb/" withString:@"/cards/"];
   NSData *d = [NSData dataWithContentsOfFile:[path isEqualToString:@"/aio.zip"] ? [Store() stringByAppendingPathComponent:@"mod.zip"] : [root stringByAppendingPathComponent:path] options:NSDataReadingMappedIfSafe error:nil];
   if (!d) Log([@"404 " stringByAppendingString:path]);
   NSDictionary *types = @{@"html":@"text/html", @"js":@"text/javascript", @"mjs":@"text/javascript", @"css":@"text/css", @"json":@"application/json", @"wasm":@"application/wasm", @"png":@"image/png", @"jpg":@"image/jpeg", @"webp":@"image/webp", @"gif":@"image/gif", @"svg":@"image/svg+xml", @"mp4":@"video/mp4", @"m4a":@"audio/mp4", @"mp3":@"audio/mpeg", @"ogg":@"audio/ogg", @"woff2":@"font/woff2", @"ttf":@"font/ttf"};

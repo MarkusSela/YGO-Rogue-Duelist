@@ -5,8 +5,7 @@
 <p align="center"><img src="https://img.itch.zone/aW1nLzMzMTM4MTA2LnBuZw==/original/mX9DM8.png" width="32%"> <img src="https://img.itch.zone/aW1nLzMzMTM4MjA2LmdpZg==/original/T3F4lv.gif" width="32%"> <img src="https://img.itch.zone/aW1nLzMzMTM4Mjk3LnBuZw==/original/wGe3sV.png" width="32%"></p>
 
 ## Why this app
-- All assets are baked in: no downloads or reloading at launch
-- Plays offline (online modes and cloud save still need a connection)
+- All assets are baked in: nothing to download at launch
 - Your save and save code stay remembered in the app's private storage, across restarts and updates (deleting the app erases them)
 - Stays loaded when you switch apps (iOS can still reload it if memory runs low)
 - Save backups export to the Files app
@@ -14,6 +13,8 @@
 - Your save is backed up automatically before each update, and a version that does not start is rolled back
 - Plays in airplane mode (online modes and cloud save excluded), and the screen stays on while you play
 - Full screen, tap vibration and an option to keep your own music playing (three-finger menu)
+
+Tested on iPhone 13 Pro Max (iOS 27): long sessions, in-app game update and automatic save backup. The All-in-One mod is still experimental.
 
 ## Install
 1. Set up [SideStore](https://sidestore.io).
@@ -26,9 +27,6 @@ Update by installing over the old app. Deleting the app deletes local saves.
 
 ## Build it yourself
 Fork → Actions → **YGO IPA** → Run workflow. It downloads the latest official web release, builds the IPA, publishes it and updates `source.json`. No Mac needed.
-
-## Mods
-[All-in-One](https://github.com/tKwNw/Rogue-Duelist-All-In-One) by tKwNw adds later eras. Not bundled, not yet tested in this app.
 
 ## All-in-One mod
 Settings → Devices & App → **All-in-One mod: extra eras**. It downloads [tKwNw's mod](https://github.com/tKwNw/Rogue-Duelist-All-In-One) from its own release (not bundled). Turn single eras off in the Mods screen. Experimental on iPhone.
