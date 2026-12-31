@@ -37,15 +37,6 @@
           "localizedDescription": "Game version 0.2.73.\n\n- Experimental: All-in-One mod button in Settings \u2192 Devices & App, downloaded from its author\n"
         },
         {
-          "version": "0.2.73",
-          "buildVersion": "10",
-          "date": "2026-12-30T23:39:09Z",
-          "size": 274147194,
-          "downloadURL": "https://github.com/MarkusSela/YGO-Rogue-Duelist/releases/download/v0.2.73-10/YGO-Rogue-0.2.73.ipa",
-          "minOSVersion": "15.0",
-          "localizedDescription": "Game version 0.2.73.\n\n- The screen stays on while you play\n- Removed the close button, which did nothing on iPhone\n- \u201cDownload the app\u201d is now \u201cSave backups\u201d\n- Checked to start with no network\n"
-        },
-        {
           "version": "0.2.69",
           "buildVersion": "9",
           "date": "2026-12-27T10:51:47Z",
@@ -62,15 +53,6 @@
           "downloadURL": "https://github.com/MarkusSela/YGO-Rogue-Duelist/releases/download/v0.2.67-8/YGO-Rogue-0.2.67.ipa",
           "minOSVersion": "15.0",
           "localizedDescription": "Game version 0.2.67.\n\n- The game can now update itself from the official releases, with no new IPA\n- Three-finger menu: check for updates, go back to the bundled version, share the log\n"
-        },
-        {
-          "version": "0.2.67",
-          "buildVersion": "6",
-          "date": "2026-12-24T22:24:02Z",
-          "size": 257719204,
-          "downloadURL": "https://github.com/MarkusSela/YGO-Rogue-Duelist/releases/download/v0.2.67-6/YGO-Rogue-0.2.67.ipa",
-          "minOSVersion": "15.0",
-          "localizedDescription": "Game version 0.2.67.\n\n- Save codes are masked in the diagnostic log\n- Fixed the icon of cards with every attribute\n- Shorter, less repetitive log\n"
         }
       ]
     }
