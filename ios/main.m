@@ -44,6 +44,7 @@ static void Log(NSString *s) {
     } else [ud setInteger:[ud integerForKey:@"tries"] + 1 forKey:@"tries"];
   }
   gRoot = Root();
+  [NSFileManager.defaultManager removeItemAtPath:[Store() stringByAppendingPathComponent:@"mod.zip"] error:nil];
   UIApplication.sharedApplication.idleTimerDisabled = YES; // schermo acceso mentre giochi
   dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 8 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ [self checkUpdate:NO]; });
   self.view.backgroundColor = UIColor.blackColor;
@@ -89,7 +90,7 @@ static void Log(NSString *s) {
   // carte con tutti gli attributi chiedono un'icona inesistente: usa l'ultimo
   if ([path containsString:@"/attribute-"] && [path containsString:@" / "])
     path = [@"/assets/icons/pixel/attribute-" stringByAppendingString:[path componentsSeparatedByString:@" / "].lastObject];
-  NSData *d = [NSData dataWithContentsOfFile:[root stringByAppendingPathComponent:path] options:NSDataReadingMappedIfSafe error:nil];
+  NSData *d = [NSData dataWithContentsOfFile:[path isEqualToString:@"/aio.zip"] ? [Store() stringByAppendingPathComponent:@"mod.zip"] : [root stringByAppendingPathComponent:path] options:NSDataReadingMappedIfSafe error:nil];
   if (!d) Log([@"404 " stringByAppendingString:path]);
   NSDictionary *types = @{@"html":@"text/html", @"js":@"text/javascript", @"mjs":@"text/javascript", @"css":@"text/css", @"json":@"application/json", @"wasm":@"application/wasm", @"png":@"image/png", @"jpg":@"image/jpeg", @"webp":@"image/webp", @"gif":@"image/gif", @"svg":@"image/svg+xml", @"mp4":@"video/mp4", @"m4a":@"audio/mp4", @"mp3":@"audio/mpeg", @"ogg":@"audio/ogg", @"woff2":@"font/woff2", @"ttf":@"font/ttf"};
   NSInteger status = d ? 200 : 404;
@@ -117,6 +118,7 @@ static void Log(NSString *s) {
   NSString *body = [m.body description];
   if ([body isEqualToString:@"pronto"]) { [NSUserDefaults.standardUserDefaults removeObjectForKey:@"tries"]; return; }
   if ([body containsString:@" tocco "] && ![NSUserDefaults.standardUserDefaults boolForKey:@"novib"]) [[[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight] impactOccurred];
+  if ([body isEqualToString:@"mod"]) { [self mod]; return; }
   Log(body);
 }
 - (void)applyAudio {
@@ -137,6 +139,42 @@ static void Log(NSString *s) {
     if (ok) [self.web callAsyncJavaScript:@"return await __ygoRestore(data)" arguments:@{@"data": data} inFrame:nil inContentWorld:WKContentWorld.pageWorld completionHandler:^(id r, NSError *e) {
       if (e) [self show:@"Restore failed"]; else [self.web reloadFromOrigin]; }];
   }];
+}
+- (void)mod {
+  if (self.presentedViewController) return;
+  [self ask:@"All-in-One by tKwNw adds later eras. About 300 MB from the author's GitHub. Your save is backed up first. The game will then ask you to trust it and which save to use." field:nil cancel:YES done:^(BOOL ok, NSString *x) {
+    if (ok) [self backup:^(BOOL saved) { if (saved) [self downloadMod]; else [self show:@"Could not back up your save, stopped."]; }];
+  }];
+}
+- (void)downloadMod {
+  NSURL *u = [NSURL URLWithString:@"https://api.github.com/repos/tKwNw/Rogue-Duelist-All-In-One/releases/latest"];
+  [[NSURLSession.sharedSession dataTaskWithURL:u completionHandler:^(NSData *d, NSURLResponse *r, NSError *e) {
+    NSDictionary *j = d ? [NSJSONSerialization JSONObjectWithData:d options:0 error:nil] : nil;
+    NSString *url = nil;
+    if ([j isKindOfClass:NSDictionary.class]) for (NSDictionary *a in j[@"assets"]) if ([a[@"name"] hasSuffix:@".zip"]) url = a[@"browser_download_url"];
+    dispatch_async(dispatch_get_main_queue(), ^{
+      if (!url) { [self show:@"Could not reach the mod page. Try again later."]; return; }
+      UIAlertController *p = [UIAlertController alertControllerWithTitle:@"All-in-One" message:@"Downloading…" preferredStyle:UIAlertControllerStyleAlert];
+      __block NSTimer *timer;
+      NSURLSessionDownloadTask *t = [NSURLSession.sharedSession downloadTaskWithURL:[NSURL URLWithString:url] completionHandler:^(NSURL *file, NSURLResponse *r2, NSError *e2) {
+        NSString *dst = [Store() stringByAppendingPathComponent:@"mod.zip"];
+        [NSFileManager.defaultManager createDirectoryAtPath:Store() withIntermediateDirectories:YES attributes:nil error:nil];
+        [NSFileManager.defaultManager removeItemAtPath:dst error:nil];
+        BOOL got = file && [NSFileManager.defaultManager moveItemAtPath:file.path toPath:dst error:nil];
+        dispatch_async(dispatch_get_main_queue(), ^{
+          [timer invalidate]; Log(got ? @"mod scaricata" : [@"mod: " stringByAppendingString:e2.localizedDescription ?: @"errore"]);
+          [p dismissViewControllerAnimated:YES completion:^{
+            if (got) [self.web evaluateJavaScript:@"__ygoMod().catch(e=>console.error('mod',e));0" completionHandler:nil];
+            else if (e2.code != NSURLErrorCancelled) [self show:@"Mod download failed."];
+          }];
+        });
+      }];
+      [p addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:^(UIAlertAction *x) { [timer invalidate]; [t cancel]; }]];
+      [self presentViewController:p animated:YES completion:nil];
+      timer = [NSTimer scheduledTimerWithTimeInterval:1 repeats:YES block:^(NSTimer *x) { p.message = [NSString stringWithFormat:@"Downloading… %d%%\nKeep the app open", (int)(t.progress.fractionCompleted * 100)]; }];
+      [t resume];
+    });
+  }] resume];
 }
 - (void)toggle:(NSString *)key { [NSUserDefaults.standardUserDefaults setBool:![NSUserDefaults.standardUserDefaults boolForKey:key] forKey:key]; [self applyAudio]; }
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)a shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)b { return YES; }

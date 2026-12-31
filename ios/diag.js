@@ -36,3 +36,14 @@ for(const n of db.objectStoreNames){if(!data[n])continue;const t=db.transaction(
 })();
 // In the app the close button does nothing, and "Download the app" opens the save backup panel
 addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');s.textContent=".close-game-button{display:none!important}.web-install-menu{font-size:0!important}.web-install-menu::after{content:'Save backups';font-size:13px}";document.head.appendChild(s)});
+// All-in-One mod by tKwNw: button in Settings; the app downloads it from the author's release
+(()=>{
+new MutationObserver(()=>{for(const a of document.querySelectorAll('button')){if(![...a.attributes].some(x=>x.value==='cloud-restore-open')||a.parentNode.querySelector('.ygo-mod'))continue;
+const b=document.createElement('button');b.type='button';b.className=a.className+' ygo-mod';b.textContent='All-in-One mod: extra eras';
+b.onclick=e=>{e.stopPropagation();webkit.messageHandlers.log.postMessage('mod')};a.after(b)}}).observe(document,{subtree:true,childList:true});
+const wait=s=>new Promise((ok,no)=>{let n=0;const t=setInterval(()=>{const e=document.querySelector(s);if(e){clearInterval(t);ok(e)}else if(++n>50){clearInterval(t);no(Error('missing '+s))}},200)});
+// opens the game's own mod manager and hands it the file: trust, save choice and era options stay the game's
+window.__ygoMod=async()=>{if(!document.querySelector('#mod-file')){document.querySelector('[data-do=settings-back]')?.click();(await wait('[data-do=mods],[aria-label=Mods]')).click()}
+const i=await wait('#mod-file'),blob=await(await fetch('aio.zip')).blob();await new Promise(r=>setTimeout(r,1500));
+const d=new DataTransfer();d.items.add(new File([blob],'All-In-One.zip',{type:'application/zip'}));const f=document.querySelector('#mod-file')||i;f.files=d.files;f.dispatchEvent(new Event('change',{bubbles:true}))};
+})();

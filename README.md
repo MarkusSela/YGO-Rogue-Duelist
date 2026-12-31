@@ -30,6 +30,9 @@ Fork → Actions → **YGO IPA** → Run workflow. It downloads the latest offic
 ## Mods
 [All-in-One](https://github.com/tKwNw/Rogue-Duelist-All-In-One) by tKwNw adds later eras. Not bundled, not yet tested in this app.
 
+## All-in-One mod
+Settings → Devices & App → **All-in-One mod: extra eras**. It downloads [tKwNw's mod](https://github.com/tKwNw/Rogue-Duelist-All-In-One) from its own release (not bundled). Turn single eras off in the Mods screen. Experimental on iPhone.
+
 ## Credits
 **iOS port:** [MarkusSela](https://github.com/MarkusSela)
 
