@@ -20,6 +20,15 @@
       "versions": [
         {
           "version": "0.2.74",
+          "buildVersion": "13",
+          "date": "2027-01-01T20:01:44Z",
+          "size": 274786270,
+          "downloadURL": "https://github.com/MarkusSela/YGO-Rogue-Duelist/releases/download/v0.2.74-13/YGO-Rogue-0.2.74.ipa",
+          "minOSVersion": "15.0",
+          "localizedDescription": "Game version 0.2.74.\n\n- Taps made during a freeze are ignored, so screens are no longer skipped\n- Game Mode support\n- Long-press the icon: check for update, restore save backup, share log\n- Notification when a new game version is out (iOS decides when it checks)\n- Optional light graphics in the three-finger menu\n"
+        },
+        {
+          "version": "0.2.74",
           "buildVersion": "12",
           "date": "2026-12-31T12:30:09Z",
           "size": 274782809,
