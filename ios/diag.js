@@ -1,3 +1,13 @@
+// Taps made while the page was frozen must not fire on whatever appears afterwards
+(()=>{let beat=performance.now(),until=0;
+const stuck=n=>n-beat>450&&!document.hidden;
+setInterval(()=>{const n=performance.now();if(stuck(n))until=n+350;beat=n},100);
+addEventListener('visibilitychange',()=>{beat=performance.now();until=0});
+for(const t of ['touchstart','touchend','pointerdown','pointerup','mousedown','mouseup','click'])addEventListener(t,e=>{const n=performance.now();if(stuck(n))until=n+350;
+if(n<until){e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();if(t==='click')webkit.messageHandlers.log.postMessage('blocco: tap ignorato')}},{capture:true,passive:false});
+})();
+// Optional "light graphics" (three-finger menu): no shadows or blur, cheaper to draw
+addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');s.textContent='.ygo-light *{box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}';document.head.appendChild(s)});
 // Diagnostics written to ygo-log.txt. Save codes are masked, typed text is never read.
 (()=>{
 const t0=performance.now(),trail=[],seen=new Set();

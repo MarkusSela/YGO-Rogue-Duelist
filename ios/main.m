@@ -3,6 +3,8 @@
 #import <sys/utsname.h>
 #import <CommonCrypto/CommonDigest.h>
 #include "unzip.h"
+#import <BackgroundTasks/BackgroundTasks.h>
+#import <UserNotifications/UserNotifications.h>
 
 // Game files: the copy inside the app, or a newer one downloaded from the official release
 static NSString *gRoot;
@@ -32,6 +34,7 @@ static void Log(NSString *s) {
 
 @interface VC : UIViewController <WKURLSchemeHandler, WKUIDelegate, WKNavigationDelegate, WKDownloadDelegate, WKScriptMessageHandler, UIGestureRecognizerDelegate>
 @property (nonatomic, strong) WKWebView *web;
+- (void)quick:(NSString *)type;
 @end
 @implementation VC
 - (void)viewDidLoad {
@@ -125,6 +128,7 @@ static void Log(NSString *s) {
   Log(body);
 }
 - (void)applyAudio {
+  [self.web evaluateJavaScript:[NSString stringWithFormat:@"document.documentElement.classList.toggle('ygo-light',%d)", [NSUserDefaults.standardUserDefaults boolForKey:@"light"]] completionHandler:nil];
   [self.web evaluateJavaScript:[NSString stringWithFormat:@"navigator.audioSession&&(navigator.audioSession.type='%@')", [NSUserDefaults.standardUserDefaults boolForKey:@"mix"] ? @"ambient" : @"auto"] completionHandler:nil];
 }
 - (void)webView:(WKWebView *)w didFinishNavigation:(WKNavigation *)n { [self applyAudio]; }
@@ -179,6 +183,11 @@ static void Log(NSString *s) {
     });
   }] resume];
 }
+- (void)quick:(NSString *)type {
+  if ([type isEqualToString:@"update"]) [self checkUpdate:YES];
+  else if ([type isEqualToString:@"restore"]) [self restore];
+  else [self shareLog];
+}
 - (void)toggle:(NSString *)key { [NSUserDefaults.standardUserDefaults setBool:![NSUserDefaults.standardUserDefaults boolForKey:key] forKey:key]; [self applyAudio]; }
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)a shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)b { return YES; }
 - (void)show:(NSString *)m { [self ask:m field:nil cancel:NO done:^(BOOL ok, NSString *x) {}]; }
@@ -191,6 +200,7 @@ static void Log(NSString *s) {
   [m addAction:[UIAlertAction actionWithTitle:@"Restore save backup" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) { [self restore]; }]];
   [m addAction:[UIAlertAction actionWithTitle:[NSUserDefaults.standardUserDefaults boolForKey:@"novib"] ? @"Vibration: off" : @"Vibration: on" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) { [self toggle:@"novib"]; }]];
   [m addAction:[UIAlertAction actionWithTitle:[NSUserDefaults.standardUserDefaults boolForKey:@"mix"] ? @"Mix with my music: on" : @"Mix with my music: off" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) { [self toggle:@"mix"]; }]];
+  [m addAction:[UIAlertAction actionWithTitle:[NSUserDefaults.standardUserDefaults boolForKey:@"light"] ? @"Light graphics: on" : @"Light graphics: off" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) { [self toggle:@"light"]; }]];
   [m addAction:[UIAlertAction actionWithTitle:@"Share log" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) { [self shareLog]; }]];
   [m addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
   m.popoverPresentationController.sourceView = self.view;
@@ -326,6 +336,33 @@ static void Log(NSString *s) {
 }
 @end
 
+// Background check for a new official version: iOS decides when it runs
+static NSString *const kRefresh = @"io.github.markussela.ygorogue.refresh";
+static void Schedule(void) {
+  BGAppRefreshTaskRequest *r = [[BGAppRefreshTaskRequest alloc] initWithIdentifier:kRefresh];
+  r.earliestBeginDate = [NSDate dateWithTimeIntervalSinceNow:6 * 3600];
+  [BGTaskScheduler.sharedScheduler submitTaskRequest:r error:nil];
+}
+static void CheckInBackground(BGTask *task) {
+  Schedule();
+  NSURL *u = [NSURL URLWithString:@"https://api.github.com/repos/Thronior/ygo-rogue-duelist/releases/latest"];
+  NSURLSessionDataTask *t = [NSURLSession.sharedSession dataTaskWithURL:u completionHandler:^(NSData *d, NSURLResponse *r, NSError *e) {
+    NSDictionary *j = d ? [NSJSONSerialization JSONObjectWithData:d options:0 error:nil] : nil;
+    NSString *tag = [j isKindOfClass:NSDictionary.class] ? j[@"tag_name"] : nil;
+    NSString *v = [tag hasPrefix:@"v"] ? [tag substringFromIndex:1] : nil;
+    NSUserDefaults *ud = NSUserDefaults.standardUserDefaults;
+    if (v && [v compare:Downloaded() ?: Bundled() options:NSNumericSearch] == NSOrderedDescending && ![v isEqualToString:[ud stringForKey:@"told"]]) {
+      [ud setObject:v forKey:@"told"];
+      UNMutableNotificationContent *c = [UNMutableNotificationContent new];
+      c.title = @"New game version"; c.body = [NSString stringWithFormat:@"Rogue Duelist %@ is out. Open the app to update.", v];
+      [UNUserNotificationCenter.currentNotificationCenter addNotificationRequest:[UNNotificationRequest requestWithIdentifier:v content:c trigger:nil] withCompletionHandler:nil];
+    }
+    [task setTaskCompletedWithSuccess:d != nil];
+  }];
+  task.expirationHandler = ^{ [t cancel]; };
+  [t resume];
+}
+
 @interface Scene : UIResponder <UIWindowSceneDelegate>
 @property (strong, nonatomic) UIWindow *window;
 @end
@@ -334,11 +371,26 @@ static void Log(NSString *s) {
   self.window = [[UIWindow alloc] initWithWindowScene:(UIWindowScene *)s];
   self.window.rootViewController = [VC new];
   [self.window makeKeyAndVisible];
+  UIApplication.sharedApplication.shortcutItems = @[
+    [[UIApplicationShortcutItem alloc] initWithType:@"update" localizedTitle:@"Check for update"],
+    [[UIApplicationShortcutItem alloc] initWithType:@"restore" localizedTitle:@"Restore save backup"],
+    [[UIApplicationShortcutItem alloc] initWithType:@"log" localizedTitle:@"Share log"]];
+  NSString *type = o.shortcutItem.type;
+  if (type) dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 12 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ [(VC *)self.window.rootViewController quick:type]; });
 }
+- (void)windowScene:(UIWindowScene *)s performActionForShortcutItem:(UIApplicationShortcutItem *)i completionHandler:(void (^)(BOOL))h {
+  [(VC *)self.window.rootViewController quick:i.type]; h(YES);
+}
+- (void)sceneDidEnterBackground:(UIScene *)s { Schedule(); }
 @end
 @interface App : UIResponder <UIApplicationDelegate>
 @end
 @implementation App
+- (BOOL)application:(UIApplication *)a didFinishLaunchingWithOptions:(NSDictionary *)o {
+  [BGTaskScheduler.sharedScheduler registerForTaskWithIdentifier:kRefresh usingQueue:nil launchHandler:^(BGTask *t) { CheckInBackground(t); }];
+  [UNUserNotificationCenter.currentNotificationCenter requestAuthorizationWithOptions:UNAuthorizationOptionAlert | UNAuthorizationOptionSound completionHandler:^(BOOL ok, NSError *e) {}];
+  return YES;
+}
 @end
 int main(int argc, char *argv[]) {
   @autoreleasepool { return UIApplicationMain(argc, argv, nil, @"App"); }

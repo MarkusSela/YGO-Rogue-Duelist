@@ -1,1 +1,5 @@
-- Newer official game files, same app features
+- Taps made during a freeze are ignored, so screens are no longer skipped
+- Game Mode support
+- Long-press the icon: check for update, restore save backup, share log
+- Notification when a new game version is out (iOS decides when it checks)
+- Optional light graphics in the three-finger menu
