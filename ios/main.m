@@ -32,6 +32,12 @@ static void Log(NSString *s) {
   [h closeFile];
 }
 
+// data shared with the widgets (SideStore renames the group and lists it in ALTAppGroups)
+static void TellWidgets(void) {
+  NSArray *g = NSBundle.mainBundle.infoDictionary[@"ALTAppGroups"];
+  [[[NSUserDefaults alloc] initWithSuiteName:g.firstObject ?: @"group.io.github.markussela.ygorogue"] setObject:Downloaded() ?: Bundled() forKey:@"game"];
+}
+
 @interface VC : UIViewController <WKURLSchemeHandler, WKUIDelegate, WKNavigationDelegate, WKDownloadDelegate, WKScriptMessageHandler, UIGestureRecognizerDelegate>
 @property (nonatomic, strong) WKWebView *web;
 - (void)quick:(NSString *)type;
@@ -47,6 +53,7 @@ static void Log(NSString *s) {
     } else [ud setInteger:[ud integerForKey:@"tries"] + 1 forKey:@"tries"];
   }
   gRoot = Root();
+  TellWidgets();
   [NSFileManager.defaultManager removeItemAtPath:[Store() stringByAppendingPathComponent:@"mod.zip"] error:nil];
   UIApplication.sharedApplication.idleTimerDisabled = YES; // schermo acceso mentre giochi
   dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 8 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ [self checkUpdate:NO]; });
@@ -381,7 +388,8 @@ static void CheckInBackground(BGTask *task) {
 - (void)windowScene:(UIWindowScene *)s performActionForShortcutItem:(UIApplicationShortcutItem *)i completionHandler:(void (^)(BOOL))h {
   [(VC *)self.window.rootViewController quick:i.type]; h(YES);
 }
-- (void)sceneDidEnterBackground:(UIScene *)s { Schedule(); }
+- (void)sceneDidEnterBackground:(UIScene *)s { TellWidgets(); Schedule(); }
+- (void)scene:(UIScene *)s openURLContexts:(NSSet<UIOpenURLContext *> *)urls { [(VC *)self.window.rootViewController quick:urls.anyObject.URL.host]; }
 @end
 @interface App : UIResponder <UIApplicationDelegate>
 @end
