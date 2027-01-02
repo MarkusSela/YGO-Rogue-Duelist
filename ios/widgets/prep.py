@@ -33,7 +33,7 @@ for c in random.sample(era, len(era)):
     im = Image.open(src).convert('RGB').resize((288, 420))
     im.resize((216, 315)).save(f'{out}/{i}.jpg', quality=82)
     d = ImageDraw.Draw(im)
-    for box, probe in (((15, 14, 244, 43), (13, 28)), ((19, 315, 269, 397), (17, 356))):
+    for box, probe in (((15, 14, 244, 43), (13, 28)), ((19, 315, 269, 397), (22, 318))):
         d.rectangle(box, fill=im.getpixel(probe))
     im.resize((216, 315)).save(f'{out}/{i}b.jpg', quality=82)
     pool.append({'id': i, 'n': c['name'], 'k': 1 if 'Spell' in t else 2 if 'Trap' in t else 0, 'r': r})
