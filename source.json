@@ -19,6 +19,15 @@
       "appPermissions": {},
       "versions": [
         {
+          "version": "0.2.75",
+          "buildVersion": "14",
+          "date": "2027-01-02T12:58:49Z",
+          "size": 288231954,
+          "downloadURL": "https://github.com/MarkusSela/YGO-Rogue-Duelist/releases/download/v0.2.75-14/YGO-Rogue-0.2.75.ipa",
+          "minOSVersion": "15.0",
+          "localizedDescription": "Game version 0.2.75.\n\n- Home and Lock Screen widgets: run, card sleeves, records, favourite duelist, card of the day, guess the card, opening hand, life points, die and coin, game updates\n"
+        },
+        {
           "version": "0.2.74",
           "buildVersion": "13",
           "date": "2027-01-01T20:01:44Z",
