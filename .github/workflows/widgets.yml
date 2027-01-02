@@ -12,8 +12,4 @@ jobs:
           V=$(curl -sIL -o /dev/null -w "%{url_effective}" https://github.com/Thronior/ygo-rogue-duelist/releases/latest | sed "s/.*\/v//")
           curl -fsSL -o web.zip https://github.com/Thronior/ygo-rogue-duelist/releases/download/v$V/web-$V.zip
           unzip -q web.zip campaign-files.json content.json "assets/cards/*" -d web
-          python3 -m pip install -q --break-system-packages pillow
-          python3 ios/widgets/prep.py web ios/widgets/res
-          brew install -q xcodegen
-          cd ios/widgets && xcodegen -q
-          xcodebuild -project W.xcodeproj -target YGOWidgets -sdk iphoneos build CODE_SIGNING_ALLOWED=NO > log 2>&1 || { grep -E "error:" log | sort -u | head -8 | sed 's/^/::error::/'; exit 1; }
+          mkdir app && bash ios/widgets/embed.sh "$PWD/app" "$PWD/web"

@@ -7,6 +7,7 @@ jobs:
   ipa:
     runs-on: macos-15-intel
     steps:
+      - uses: actions/checkout@v5
       - name: Build IPA
         env:
           GH_TOKEN: ${{ github.token }}
@@ -38,6 +39,7 @@ jobs:
           <key>CFBundleSupportedPlatforms</key><array><string>iPhoneOS</string></array>
           <key>MinimumOSVersion</key><string>15.0</string>
           <key>LSRequiresIPhoneOS</key><true/>
+          <key>CFBundleURLTypes</key><array><dict><key>CFBundleURLSchemes</key><array><string>ygorogue</string></array></dict></array>
           <key>LSApplicationCategoryType</key><string>public.app-category.card-games</string>
           <key>GCSupportsGameMode</key><true/>
           <key>LSSupportsGameMode</key><true/>
@@ -56,6 +58,8 @@ jobs:
           </dict></plist>
           EOF_P
           plutil -lint Payload/YGO.app/Info.plist
+          bash ios/widgets/embed.sh "$PWD/Payload/YGO.app" "$PWD/Payload/YGO.app/web"
+          codesign -f -s - --entitlements ios/widgets/ent.plist Payload/YGO.app
           zip -qry YGO-Rogue-$V.ipa Payload
           { echo "Game version $V."; echo; gh api repos/$GH_REPO/contents/ios/notes.md -H 'Accept: application/vnd.github.raw'; } > notes.md
           gh release create "v$V-$GITHUB_RUN_NUMBER" YGO-Rogue-$V.ipa --title "YGO Rogue $V (build $GITHUB_RUN_NUMBER)" --notes-file notes.md
