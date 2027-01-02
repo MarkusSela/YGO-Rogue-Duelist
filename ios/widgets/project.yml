@@ -1,0 +1,15 @@
+name: W
+targets:
+  YGOWidgets:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources: [Widgets.swift]
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: YGO Rogue
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: io.github.markussela.ygorogue.widgets
