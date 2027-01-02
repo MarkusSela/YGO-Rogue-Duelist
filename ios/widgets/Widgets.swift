@@ -116,5 +116,5 @@ struct DiceWidget: Widget {
   }
 }
 @main struct YGOWidgetBundle: WidgetBundle {
-  var body: some Widget { LPWidget(); DiceWidget(); DayWidget(); QuizWidget(); HandWidget(); UpdateWidget() }
+  var body: some Widget { LPWidget(); DiceWidget(); DayWidget(); QuizWidget(); HandWidget(); UpdateWidget(); SaveWidgets().body }
 }

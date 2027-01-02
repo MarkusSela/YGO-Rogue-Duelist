@@ -11,5 +11,5 @@ jobs:
           echo "::notice::$(xcodebuild -version | head -1)"
           V=$(curl -sIL -o /dev/null -w "%{url_effective}" https://github.com/Thronior/ygo-rogue-duelist/releases/latest | sed "s/.*\/v//")
           curl -fsSL -o web.zip https://github.com/Thronior/ygo-rogue-duelist/releases/download/v$V/web-$V.zip
-          unzip -q web.zip campaign-files.json content.json "assets/cards/*" -d web
+          unzip -q web.zip campaign-files.json content.json "assets/cards/*" "assets/*.png" -d web
           mkdir app && bash ios/widgets/embed.sh "$PWD/app" "$PWD/web"

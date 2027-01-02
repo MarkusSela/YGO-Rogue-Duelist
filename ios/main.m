@@ -41,6 +41,7 @@ static void TellWidgets(void) {
 @interface VC : UIViewController <WKURLSchemeHandler, WKUIDelegate, WKNavigationDelegate, WKDownloadDelegate, WKScriptMessageHandler, UIGestureRecognizerDelegate>
 @property (nonatomic, strong) WKWebView *web;
 - (void)quick:(NSString *)type;
+- (void)tellWidgets;
 @end
 @implementation VC
 - (void)viewDidLoad {
@@ -68,6 +69,7 @@ static void TellWidgets(void) {
   NSString *logJs = [NSString stringWithContentsOfFile:[NSBundle.mainBundle pathForResource:@"diag" ofType:@"js"] encoding:NSUTF8StringEncoding error:nil] ?: @"";
   [c.userContentController addScriptMessageHandler:self name:@"log"];
   [c.userContentController addUserScript:[[WKUserScript alloc] initWithSource:logJs injectionTime:WKUserScriptInjectionTimeAtDocumentStart forMainFrameOnly:YES]];
+  [c.userContentController addUserScript:[[WKUserScript alloc] initWithSource:[NSString stringWithContentsOfFile:[NSBundle.mainBundle pathForResource:@"summary" ofType:@"js"] encoding:NSUTF8StringEncoding error:nil] ?: @"" injectionTime:WKUserScriptInjectionTimeAtDocumentStart forMainFrameOnly:YES]];
   NSDictionary *info = NSBundle.mainBundle.infoDictionary;
   struct utsname u; uname(&u);
   NSDictionary *disk = [NSFileManager.defaultManager attributesOfFileSystemForPath:NSHomeDirectory() error:nil];
@@ -189,6 +191,13 @@ static void TellWidgets(void) {
       [t resume];
     });
   }] resume];
+}
+- (void)tellWidgets {
+  [self.web callAsyncJavaScript:@"return await __ygoSummaryNow()" arguments:nil inFrame:nil inContentWorld:WKContentWorld.pageWorld completionHandler:^(id r, NSError *e) {
+    NSArray *g = NSBundle.mainBundle.infoDictionary[@"ALTAppGroups"];
+    if ([r isKindOfClass:NSString.class]) [[[NSUserDefaults alloc] initWithSuiteName:g.firstObject ?: @"group.io.github.markussela.ygorogue"] setObject:r forKey:@"summary"];
+    else if (e) Log([@"widget: " stringByAppendingString:e.description]);
+  }];
 }
 - (void)quick:(NSString *)type {
   if ([type isEqualToString:@"update"]) [self checkUpdate:YES];
@@ -388,7 +397,7 @@ static void CheckInBackground(BGTask *task) {
 - (void)windowScene:(UIWindowScene *)s performActionForShortcutItem:(UIApplicationShortcutItem *)i completionHandler:(void (^)(BOOL))h {
   [(VC *)self.window.rootViewController quick:i.type]; h(YES);
 }
-- (void)sceneDidEnterBackground:(UIScene *)s { TellWidgets(); Schedule(); }
+- (void)sceneDidEnterBackground:(UIScene *)s { TellWidgets(); [(VC *)self.window.rootViewController tellWidgets]; Schedule(); }
 - (void)scene:(UIScene *)s openURLContexts:(NSSet<UIOpenURLContext *> *)urls { [(VC *)self.window.rootViewController quick:urls.anyObject.URL.host]; }
 @end
 @interface App : UIResponder <UIApplicationDelegate>

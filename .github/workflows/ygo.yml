@@ -5,7 +5,7 @@ permissions:
   contents: write
 jobs:
   ipa:
-    runs-on: macos-15-intel
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v5
       - name: Build IPA
@@ -58,6 +58,7 @@ jobs:
           </dict></plist>
           EOF_P
           plutil -lint Payload/YGO.app/Info.plist
+          cp ios/summary.js Payload/YGO.app/summary.js
           bash ios/widgets/embed.sh "$PWD/Payload/YGO.app" "$PWD/Payload/YGO.app/web"
           codesign -f -s - --entitlements ios/widgets/ent.plist Payload/YGO.app
           zip -qry YGO-Rogue-$V.ipa Payload

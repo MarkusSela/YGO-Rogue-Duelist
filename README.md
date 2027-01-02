@@ -13,6 +13,7 @@
 - Your save is backed up automatically before each update, and a version that does not start is rolled back
 - Plays in airplane mode (online modes and cloud save excluded), and the screen stays on while you play
 - Taps made during a freeze are ignored; Game Mode; icon shortcuts; notification for new game versions
+- Widgets: run, card sleeves, records, duelist, card of the day, guess the card, opening hand, life points, die and coin, updates (keep app extensions when SideStore asks)
 - Full screen, tap vibration and an option to keep your own music playing (three-finger menu)
 
 Tested on iPhone 13 Pro Max (iOS 27): long sessions, in-app game update and automatic save backup. The All-in-One mod is still experimental.

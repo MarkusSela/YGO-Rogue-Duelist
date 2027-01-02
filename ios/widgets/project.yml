@@ -4,7 +4,7 @@ targets:
     type: app-extension
     platform: iOS
     deploymentTarget: "17.0"
-    sources: [Widgets.swift, Cards.swift, Updates.swift, res]
+    sources: [Widgets.swift, Cards.swift, Updates.swift, Saves.swift, res]
     info:
       path: Info.plist
       properties:

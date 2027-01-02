@@ -39,3 +39,12 @@ for c in random.sample(era, len(era)):
     pool.append({'id': i, 'n': c['name'], 'k': 1 if 'Spell' in t else 2 if 'Trap' in t else 0, 'r': r})
 json.dump(pool, open(f'{out}/cards.json', 'w'))
 print('cards', len(pool), count)
+
+# duelist faces, named by character number
+faces = 0
+for n, ch in enumerate(content['characters']):
+    name = ch.get('sprite', '')
+    hit = next((p for p in (f'{web}/assets/{d}/{name}' for d in ('characters', 'sprites', 'duelists', '')) if name and os.path.isfile(p)), None)
+    if hit:
+        im = Image.open(hit).convert('RGBA'); im.thumbnail((110, 150)); im.save(f'{out}/s{n}.png'); faces += 1
+print('faces', faces)

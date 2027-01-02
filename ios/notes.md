@@ -1,5 +1,1 @@
-- Taps made during a freeze are ignored, so screens are no longer skipped
-- Game Mode support
-- Long-press the icon: check for update, restore save backup, share log
-- Notification when a new game version is out (iOS decides when it checks)
-- Optional light graphics in the three-finger menu
+- Home and Lock Screen widgets: run, card sleeves, records, favourite duelist, card of the day, guess the card, opening hand, life points, die and coin, game updates
